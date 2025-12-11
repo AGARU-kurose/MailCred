@@ -3,22 +3,29 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { MapPin, Calendar, Clock, Users, Wallet } from 'lucide-react';
+import { MapPin, Calendar, Clock, Users, Wallet, Sparkles, Image as ImageIcon } from 'lucide-react';
 import { Header } from '@/components/layout';
-import { Button, Input, Textarea, Chip } from '@/components/ui';
+import { Button, Input, Textarea, Chip, Card } from '@/components/ui';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore } from '@/store';
 
 const availableTags = [
-  'izakaya', 'sake', 'beer', 'casual', 'formal',
-  'food', 'music', 'cultural', 'english-ok', 'japanese-only',
+  { id: 'izakaya', emoji: '🏮', label: 'Izakaya' },
+  { id: 'sake', emoji: '🍶', label: 'Sake' },
+  { id: 'beer', emoji: '🍺', label: 'Beer' },
+  { id: 'casual', emoji: '😊', label: 'Casual' },
+  { id: 'formal', emoji: '👔', label: 'Formal' },
+  { id: 'food', emoji: '🍣', label: 'Food' },
+  { id: 'music', emoji: '🎵', label: 'Music' },
+  { id: 'cultural', emoji: '⛩️', label: 'Cultural' },
+  { id: 'english-ok', emoji: '🇬🇧', label: 'English OK' },
 ];
 
 const availableLanguages = [
-  { code: 'ja', name: '日本語' },
-  { code: 'en', name: 'English' },
-  { code: 'zh', name: '中文' },
-  { code: 'ko', name: '한국어' },
+  { code: 'ja', name: '日本語', flag: '🇯🇵' },
+  { code: 'en', name: 'English', flag: '🇺🇸' },
+  { code: 'zh', name: '中文', flag: '🇨🇳' },
+  { code: 'ko', name: '한국어', flag: '🇰🇷' },
 ];
 
 export default function CreateEventPage() {
@@ -105,19 +112,31 @@ export default function CreateEventPage() {
     <div className="min-h-screen bg-[#050816]">
       <Header title={t('createEvent')} showBack />
 
-      <form onSubmit={handleSubmit} className="px-4 py-6 space-y-6">
+      <form onSubmit={handleSubmit} className="px-5 py-6 space-y-6">
         {error && (
-          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
-            {error}
-          </div>
+          <Card variant="glass" className="bg-red-500/10 border-red-500/20">
+            <p className="text-red-400 text-sm flex items-center gap-2">
+              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+              </svg>
+              {error}
+            </p>
+          </Card>
         )}
+
+        {/* Cover Image Placeholder */}
+        <div className="relative aspect-video rounded-3xl bg-gradient-to-br from-white/[0.05] to-white/[0.02] border border-white/10 border-dashed flex flex-col items-center justify-center gap-3">
+          <div className="p-4 rounded-2xl bg-white/5">
+            <ImageIcon className="w-8 h-8 text-gray-500" />
+          </div>
+          <p className="text-sm text-gray-500">Add cover image (optional)</p>
+        </div>
 
         <Input
           label={t('title')}
           placeholder={t('titlePlaceholder')}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          required
         />
 
         <Textarea
@@ -129,41 +148,29 @@ export default function CreateEventPage() {
         />
 
         <div className="grid grid-cols-2 gap-4">
-          <div className="relative">
-            <Calendar className="absolute left-3 top-[38px] w-5 h-5 text-gray-500 pointer-events-none" />
-            <Input
-              type="date"
-              label={t('date')}
-              value={eventDate}
-              onChange={(e) => setEventDate(e.target.value)}
-              className="pl-10"
-              required
-            />
-          </div>
-          <div className="relative">
-            <Clock className="absolute left-3 top-[38px] w-5 h-5 text-gray-500 pointer-events-none" />
-            <Input
-              type="time"
-              label={t('time')}
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              className="pl-10"
-              required
-            />
-          </div>
-        </div>
-
-        <div className="relative">
-          <MapPin className="absolute left-3 top-[38px] w-5 h-5 text-gray-500" />
           <Input
-            label={t('location')}
-            placeholder={t('locationPlaceholder')}
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            className="pl-10"
-            required
+            type="date"
+            label={t('date')}
+            value={eventDate}
+            onChange={(e) => setEventDate(e.target.value)}
+            leftIcon={<Calendar className="w-5 h-5" />}
+          />
+          <Input
+            type="time"
+            label={t('time')}
+            value={startTime}
+            onChange={(e) => setStartTime(e.target.value)}
+            leftIcon={<Clock className="w-5 h-5" />}
           />
         </div>
+
+        <Input
+          label={t('location')}
+          placeholder={t('locationPlaceholder')}
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          leftIcon={<MapPin className="w-5 h-5" />}
+        />
 
         <Input
           label={t('venue')}
@@ -172,51 +179,44 @@ export default function CreateEventPage() {
           onChange={(e) => setVenueName(e.target.value)}
         />
 
-        <div className="relative">
-          <Users className="absolute left-3 top-[38px] w-5 h-5 text-gray-500 pointer-events-none" />
-          <Input
-            type="number"
-            label={t('maxParticipants')}
-            value={maxParticipants}
-            onChange={(e) => setMaxParticipants(e.target.value)}
-            className="pl-10"
-            min="1"
-            max="20"
-          />
-        </div>
+        <Input
+          type="number"
+          label={t('maxParticipants')}
+          value={maxParticipants}
+          onChange={(e) => setMaxParticipants(e.target.value)}
+          leftIcon={<Users className="w-5 h-5" />}
+        />
 
         <div>
-          <label className="block text-sm font-medium text-gray-200 mb-1.5">{t('budget')}</label>
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Wallet className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
-              <Input
-                type="number"
-                placeholder="Min"
-                value={budgetMin}
-                onChange={(e) => setBudgetMin(e.target.value)}
-                className="pl-10"
-              />
-            </div>
+          <label className="block text-sm font-medium text-gray-300 mb-2">{t('budget')}</label>
+          <div className="flex items-center gap-3">
+            <Input
+              type="number"
+              placeholder="Min"
+              value={budgetMin}
+              onChange={(e) => setBudgetMin(e.target.value)}
+              leftIcon={<Wallet className="w-5 h-5" />}
+            />
             <span className="text-gray-500">〜</span>
             <Input
               type="number"
               placeholder="Max"
               value={budgetMax}
               onChange={(e) => setBudgetMax(e.target.value)}
-              className="flex-1"
             />
           </div>
         </div>
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-200">{t('languages')}</label>
+        <div className="space-y-3">
+          <label className="text-sm font-medium text-gray-300">{t('languages')}</label>
           <div className="flex flex-wrap gap-2">
             {availableLanguages.map((lang) => (
               <Chip
                 key={lang.code}
                 variant={selectedLanguages.includes(lang.code) ? 'active' : 'default'}
                 onClick={() => toggleLanguage(lang.code)}
+                icon={<span>{lang.flag}</span>}
+                size="md"
               >
                 {lang.name}
               </Chip>
@@ -224,24 +224,35 @@ export default function CreateEventPage() {
           </div>
         </div>
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-200">{t('tags')}</label>
+        <div className="space-y-3">
+          <label className="text-sm font-medium text-gray-300">{t('tags')}</label>
           <div className="flex flex-wrap gap-2">
             {availableTags.map((tag) => (
               <Chip
-                key={tag}
-                variant={selectedTags.includes(tag) ? 'active' : 'default'}
-                onClick={() => toggleTag(tag)}
+                key={tag.id}
+                variant={selectedTags.includes(tag.id) ? 'active' : 'default'}
+                onClick={() => toggleTag(tag.id)}
+                icon={<span>{tag.emoji}</span>}
+                size="md"
               >
-                {tag}
+                {tag.label}
               </Chip>
             ))}
           </div>
         </div>
 
-        <Button type="submit" className="w-full" size="lg" isLoading={isLoading}>
-          {t('createEvent')}
-        </Button>
+        <div className="pt-4">
+          <Button 
+            type="submit" 
+            className="w-full" 
+            size="lg" 
+            isLoading={isLoading}
+            variant="gradient"
+            leftIcon={!isLoading && <Sparkles className="w-5 h-5" />}
+          >
+            {t('createEvent')}
+          </Button>
+        </div>
       </form>
     </div>
   );

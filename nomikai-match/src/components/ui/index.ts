@@ -6,5 +6,5 @@ export { Chip } from './Chip';
 export { Badge } from './Badge';
 export { Avatar } from './Avatar';
 export { Select } from './Select';
-export { Skeleton, CardSkeleton } from './Skeleton';
+export { Skeleton, CardSkeleton, MessageSkeleton } from './Skeleton';
 export { Modal } from './Modal';

@@ -9,6 +9,7 @@ interface ModalProps {
   title?: string;
   children: React.ReactNode;
   showCloseButton?: boolean;
+  size?: 'sm' | 'md' | 'lg' | 'full';
 }
 
 export function Modal({
@@ -17,6 +18,7 @@ export function Modal({
   title,
   children,
   showCloseButton = true,
+  size = 'md',
 }: ModalProps) {
   useEffect(() => {
     if (isOpen) {
@@ -31,29 +33,57 @@ export function Modal({
 
   if (!isOpen) return null;
 
+  const sizeStyles = {
+    sm: 'max-w-sm',
+    md: 'max-w-md',
+    lg: 'max-w-lg',
+    full: 'max-w-full mx-0 h-full rounded-none',
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+      {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fadeIn"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-md mx-4 bg-gradient-to-b from-[#0A0F1E] to-[#111827] border border-white/10 rounded-2xl p-6 shadow-xl">
+      
+      {/* Modal */}
+      <div 
+        className={`
+          relative w-full ${sizeStyles[size]} mx-4
+          bg-gradient-to-b from-[#0D1321] to-[#0A0F1E]
+          border border-white/10 
+          rounded-t-3xl sm:rounded-3xl 
+          shadow-2xl shadow-black/50
+          animate-fadeInUp
+          max-h-[90vh] overflow-hidden
+        `}
+      >
+        {/* Header */}
         {(title || showCloseButton) && (
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between px-6 pt-6 pb-4">
             {title && (
               <h2 className="text-xl font-semibold text-gray-100">{title}</h2>
             )}
             {showCloseButton && (
               <button
                 onClick={onClose}
-                className="p-1 rounded-full hover:bg-white/5 transition-colors"
+                className="p-2 -mr-2 rounded-full hover:bg-white/5 transition-colors text-gray-400 hover:text-gray-200"
               >
-                <X className="w-5 h-5 text-gray-400" />
+                <X className="w-5 h-5" />
               </button>
             )}
           </div>
         )}
-        {children}
+        
+        {/* Content */}
+        <div className="px-6 pb-6 overflow-y-auto">
+          {children}
+        </div>
+
+        {/* Handle bar for mobile */}
+        <div className="absolute top-2 left-1/2 -translate-x-1/2 w-12 h-1 rounded-full bg-white/20 sm:hidden" />
       </div>
     </div>
   );

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Calendar, Clock, MapPin, Users, Wallet, MessageCircle } from 'lucide-react';
+import { Calendar, Clock, MapPin, Users, Wallet, MessageCircle, Share2, Heart, CheckCircle, Send } from 'lucide-react';
 import { Header } from '@/components/layout';
 import { Card, Avatar, Chip, Button, CardSkeleton, Modal, Textarea, Input } from '@/components/ui';
 import { createClient } from '@/lib/supabase/client';
@@ -20,6 +20,7 @@ export default function RequestDetailPage() {
   const requestId = params.id as string;
   const t = useTranslations('request');
   const tCommon = useTranslations('common');
+
   const { user } = useAuthStore();
 
   const [request, setRequest] = useState<RequestWithDetails | null>(null);
@@ -53,7 +54,6 @@ export default function RequestDetailPage() {
       if (data) {
         setRequest(data as RequestWithDetails);
         
-        // Check if current user has already sent an offer
         if (user && isLocal) {
           const existingOffer = data.traveler_offers?.find(
             (offer: TravelerOffer) => offer.local_id === user.id
@@ -111,7 +111,6 @@ export default function RequestDetailPage() {
       .eq('id', offerId);
 
     if (!error && request) {
-      // Update local state
       setRequest({
         ...request,
         traveler_offers: request.traveler_offers.map(offer =>
@@ -119,11 +118,9 @@ export default function RequestDetailPage() {
         ),
       });
 
-      // If accepted, create a match and chat room
       if (status === 'accepted') {
         const offer = request.traveler_offers.find(o => o.id === offerId);
         if (offer) {
-          // Create chat room
           const { data: chatRoom } = await supabase
             .from('chat_rooms')
             .insert({})
@@ -131,7 +128,6 @@ export default function RequestDetailPage() {
             .single();
 
           if (chatRoom) {
-            // Create match
             await supabase.from('matches').insert({
               request_id: request.id,
               traveler_id: request.traveler_id,
@@ -139,7 +135,6 @@ export default function RequestDetailPage() {
               chat_room_id: chatRoom.id,
             });
 
-            // Mark request as inactive
             await supabase
               .from('traveler_requests')
               .update({ is_active: false })
@@ -154,7 +149,7 @@ export default function RequestDetailPage() {
     return (
       <div className="min-h-screen bg-[#050816]">
         <Header title="" showBack />
-        <div className="px-4 py-4">
+        <div className="px-5 py-4">
           <CardSkeleton />
         </div>
       </div>
@@ -165,7 +160,7 @@ export default function RequestDetailPage() {
     return (
       <div className="min-h-screen bg-[#050816]">
         <Header title="" showBack />
-        <div className="px-4 py-4 text-center">
+        <div className="px-5 py-4 text-center">
           <p className="text-gray-400">Request not found</p>
         </div>
       </div>
@@ -173,67 +168,101 @@ export default function RequestDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#050816] pb-24">
-      <Header title={t('requestDetails')} showBack />
+    <div className="min-h-screen bg-[#050816] pb-32">
+      {/* Hero Section */}
+      <div className="relative">
+        <div className="absolute inset-0 bg-gradient-to-b from-purple-500/10 via-transparent to-transparent" />
+        <div className="absolute top-0 left-0 w-64 h-64 bg-purple-500/15 rounded-full blur-[80px]" />
+        <Header title="" showBack transparent />
+      </div>
 
-      <div className="px-4 py-4 space-y-4">
+      <div className="px-5 pb-6 -mt-4 space-y-5">
         {/* Traveler Info */}
-        <Card className="flex items-center gap-3 p-4">
+        <Card variant="glass" className="flex items-center gap-4">
           <Avatar src={request.traveler?.avatar_url} size="lg" />
           <div className="flex-1">
-            <p className="font-medium text-gray-100">{request.traveler?.display_name}</p>
-            <p className="text-sm text-gray-400">{request.traveler?.location}</p>
+            <p className="font-semibold text-gray-100">{request.traveler?.display_name}</p>
+            <p className="text-sm text-purple-400">Traveler • {request.traveler?.location}</p>
           </div>
-          {!isOwner && (
-            <Button variant="secondary" size="sm">
-              <MessageCircle className="w-4 h-4" />
-            </Button>
-          )}
+          <div className="flex gap-2">
+            <button className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all">
+              <Heart className="w-5 h-5 text-gray-400" />
+            </button>
+            <button className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all">
+              <Share2 className="w-5 h-5 text-gray-400" />
+            </button>
+          </div>
         </Card>
 
         {/* Request Details */}
-        <Card className="space-y-4">
-          <h1 className="text-xl font-semibold text-gray-100">{request.title}</h1>
+        <Card variant="elevated" className="space-y-5">
+          <h1 className="text-xl font-bold text-gray-100 leading-tight">{request.title}</h1>
 
           {request.description && (
-            <p className="text-sm text-gray-300 leading-relaxed">{request.description}</p>
+            <p className="text-sm text-gray-400 leading-relaxed">{request.description}</p>
           )}
 
-          <div className="space-y-2 text-sm text-gray-400">
+          <div className="grid grid-cols-2 gap-3">
             {request.preferred_date && (
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4" />
-                <span>{request.preferred_date}</span>
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5">
+                <div className="p-2 rounded-lg bg-purple-500/10">
+                  <Calendar className="w-4 h-4 text-purple-400" />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Preferred Date</p>
+                  <p className="text-sm font-medium text-gray-200">{request.preferred_date}</p>
+                </div>
               </div>
             )}
             {request.preferred_time && (
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4" />
-                <span>{request.preferred_time}</span>
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5">
+                <div className="p-2 rounded-lg bg-purple-500/10">
+                  <Clock className="w-4 h-4 text-purple-400" />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Time</p>
+                  <p className="text-sm font-medium text-gray-200">{request.preferred_time}</p>
+                </div>
               </div>
             )}
-            <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4" />
-              <span>{request.location}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4" />
-              <span>{request.group_size} person(s)</span>
-            </div>
-            {(request.budget_min || request.budget_max) && (
-              <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4" />
-                <span>
-                  ¥{request.budget_min || '?'} ~ ¥{request.budget_max || '?'}
-                </span>
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5">
+              <div className="p-2 rounded-lg bg-purple-500/10">
+                <MapPin className="w-4 h-4 text-purple-400" />
               </div>
-            )}
+              <div>
+                <p className="text-xs text-gray-500">Location</p>
+                <p className="text-sm font-medium text-gray-200">{request.location}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5">
+              <div className="p-2 rounded-lg bg-purple-500/10">
+                <Users className="w-4 h-4 text-purple-400" />
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Group Size</p>
+                <p className="text-sm font-medium text-gray-200">{request.group_size} person(s)</p>
+              </div>
+            </div>
           </div>
+
+          {(request.budget_min || request.budget_max) && (
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5">
+              <div className="p-2 rounded-lg bg-amber-500/10">
+                <Wallet className="w-4 h-4 text-amber-400" />
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Budget</p>
+                <p className="text-sm font-medium text-gray-200">
+                  ¥{request.budget_min || '?'} ~ ¥{request.budget_max || '?'}
+                </p>
+              </div>
+            </div>
+          )}
 
           {request.languages && request.languages.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {request.languages.map((lang) => (
-                <Chip key={lang} variant="active" size="sm">{lang}</Chip>
+                <Chip key={lang} variant="info" size="md">{lang.toUpperCase()}</Chip>
               ))}
             </div>
           )}
@@ -241,7 +270,7 @@ export default function RequestDetailPage() {
           {request.tags && request.tags.length > 0 && (
             <div className="flex flex-wrap gap-2 pt-2">
               {request.tags.map((tag) => (
-                <Chip key={tag} size="sm">{tag}</Chip>
+                <Chip key={tag} size="md">{tag}</Chip>
               ))}
             </div>
           )}
@@ -250,14 +279,17 @@ export default function RequestDetailPage() {
         {/* Offers (Owner View) */}
         {isOwner && request.traveler_offers && request.traveler_offers.length > 0 && (
           <div>
-            <h2 className="text-lg font-semibold text-gray-100 mb-3">
+            <h2 className="text-lg font-semibold text-gray-100 mb-4 flex items-center gap-2">
+              <span className="p-1.5 rounded-lg bg-emerald-500/10">
+                <MessageCircle className="w-4 h-4 text-emerald-400" />
+              </span>
               {t('offers')} ({request.traveler_offers.length})
             </h2>
             <div className="space-y-3">
               {request.traveler_offers.map((offer) => (
-                <Card key={offer.id} className="p-4">
+                <Card key={offer.id} variant="glass">
                   <div className="flex items-center gap-3 mb-3">
-                    <Avatar src={offer.local?.avatar_url} size="md" />
+                    <Avatar src={offer.local?.avatar_url} size="md" verified />
                     <div className="flex-1">
                       <p className="font-medium text-gray-100">
                         {offer.local?.display_name}
@@ -279,11 +311,14 @@ export default function RequestDetailPage() {
                     </Chip>
                   </div>
                   {offer.message && (
-                    <p className="text-sm text-gray-400 mb-2">{offer.message}</p>
+                    <p className="text-sm text-gray-400 mb-3 p-3 rounded-xl bg-white/[0.02]">
+                      &ldquo;{offer.message}&rdquo;
+                    </p>
                   )}
                   {offer.proposed_venue && (
-                    <p className="text-sm text-gray-300 mb-3">
-                      📍 {offer.proposed_venue}
+                    <p className="text-sm text-gray-300 mb-4 flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-emerald-400" />
+                      {offer.proposed_venue}
                     </p>
                   )}
                   {offer.status === 'pending' && (
@@ -292,6 +327,7 @@ export default function RequestDetailPage() {
                         size="sm"
                         onClick={() => handleUpdateOfferStatus(offer.id, 'accepted')}
                         className="flex-1"
+                        leftIcon={<CheckCircle className="w-4 h-4" />}
                       >
                         {t('acceptOffer')}
                       </Button>
@@ -313,26 +349,40 @@ export default function RequestDetailPage() {
 
         {/* No Offers Message */}
         {isOwner && (!request.traveler_offers || request.traveler_offers.length === 0) && (
-          <Card className="text-center py-8">
+          <Card variant="glass" className="text-center py-10">
+            <div className="text-4xl mb-3">💭</div>
             <p className="text-gray-400">{t('noOffers')}</p>
+            <p className="text-sm text-gray-500 mt-1">Locals will see your request and send offers soon!</p>
           </Card>
         )}
       </div>
 
       {/* Action Button */}
       {!isOwner && isLocal && (
-        <div className="fixed bottom-20 left-0 right-0 px-4 pb-4 bg-gradient-to-t from-[#050816] to-transparent pt-8">
-          {userOffer ? (
-            <Button disabled className="w-full" size="lg">
-              {userOffer.status === 'accepted' ? t('offerAccepted') :
-               userOffer.status === 'declined' ? t('offerDeclined') :
-               t('offerPending')}
-            </Button>
-          ) : (
-            <Button onClick={() => setShowOfferModal(true)} className="w-full" size="lg">
-              {t('sendOffer')}
-            </Button>
-          )}
+        <div className="fixed bottom-24 left-0 right-0 px-5">
+          <div className="max-w-lg mx-auto">
+            {userOffer ? (
+              <Button 
+                disabled 
+                className="w-full" 
+                size="lg"
+                leftIcon={<CheckCircle className="w-5 h-5" />}
+              >
+                {userOffer.status === 'accepted' ? t('offerAccepted') :
+                 userOffer.status === 'declined' ? t('offerDeclined') :
+                 t('offerPending')}
+              </Button>
+            ) : (
+              <Button 
+                onClick={() => setShowOfferModal(true)} 
+                className="w-full shadow-2xl shadow-purple-500/30 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400" 
+                size="lg"
+                leftIcon={<Send className="w-5 h-5" />}
+              >
+                {t('sendOffer')}
+              </Button>
+            )}
+          </div>
         </div>
       )}
 
@@ -342,7 +392,10 @@ export default function RequestDetailPage() {
         onClose={() => setShowOfferModal(false)}
         title={t('sendOffer')}
       >
-        <div className="space-y-4">
+        <div className="space-y-5">
+          <p className="text-sm text-gray-400">
+            Introduce yourself and let them know what kind of experience you can offer!
+          </p>
           <Textarea
             label={t('offerMessage')}
             placeholder={t('offerMessagePlaceholder')}
@@ -355,6 +408,7 @@ export default function RequestDetailPage() {
             placeholder="Restaurant or bar name"
             value={proposedVenue}
             onChange={(e) => setProposedVenue(e.target.value)}
+            leftIcon={<MapPin className="w-5 h-5" />}
           />
           <div className="flex gap-3">
             <Button

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Calendar, Clock, MapPin, Users, Wallet, MessageCircle } from 'lucide-react';
+import { Calendar, Clock, MapPin, Users, Wallet, Share2, Heart, CheckCircle } from 'lucide-react';
 import { Header } from '@/components/layout';
 import { Card, Avatar, Chip, Button, CardSkeleton, Modal, Textarea } from '@/components/ui';
 import { createClient } from '@/lib/supabase/client';
@@ -20,6 +20,7 @@ export default function EventDetailPage() {
   const eventId = params.id as string;
   const t = useTranslations('event');
   const tCommon = useTranslations('common');
+
   const { user } = useAuthStore();
 
   const [event, setEvent] = useState<EventWithDetails | null>(null);
@@ -52,7 +53,6 @@ export default function EventDetailPage() {
       if (data) {
         setEvent(data as EventWithDetails);
         
-        // Check if current user has already requested
         if (user && !isLocal) {
           const existingRequest = data.event_join_requests?.find(
             (req: EventJoinRequest) => req.traveler_id === user.id
@@ -106,7 +106,6 @@ export default function EventDetailPage() {
       .eq('id', requestId);
 
     if (!error && event) {
-      // Update local state
       setEvent({
         ...event,
         event_join_requests: event.event_join_requests.map(req =>
@@ -117,11 +116,9 @@ export default function EventDetailPage() {
           : event.current_participants,
       });
 
-      // If approved, create a match and chat room
       if (status === 'approved') {
         const request = event.event_join_requests.find(r => r.id === requestId);
         if (request) {
-          // Create chat room
           const { data: chatRoom } = await supabase
             .from('chat_rooms')
             .insert({})
@@ -129,7 +126,6 @@ export default function EventDetailPage() {
             .single();
 
           if (chatRoom) {
-            // Create match
             await supabase.from('matches').insert({
               event_id: event.id,
               traveler_id: request.traveler_id,
@@ -146,7 +142,7 @@ export default function EventDetailPage() {
     return (
       <div className="min-h-screen bg-[#050816]">
         <Header title="" showBack />
-        <div className="px-4 py-4">
+        <div className="px-5 py-4">
           <CardSkeleton />
         </div>
       </div>
@@ -157,7 +153,7 @@ export default function EventDetailPage() {
     return (
       <div className="min-h-screen bg-[#050816]">
         <Header title="" showBack />
-        <div className="px-4 py-4 text-center">
+        <div className="px-5 py-4 text-center">
           <p className="text-gray-400">Event not found</p>
         </div>
       </div>
@@ -167,72 +163,84 @@ export default function EventDetailPage() {
   const spotsLeft = event.max_participants - event.current_participants;
 
   return (
-    <div className="min-h-screen bg-[#050816] pb-24">
-      <Header title={t('eventDetails')} showBack />
+    <div className="min-h-screen bg-[#050816] pb-32">
+      {/* Hero Section */}
+      <div className="relative">
+        <div className="absolute inset-0 bg-gradient-to-b from-emerald-500/10 via-transparent to-transparent" />
+        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/15 rounded-full blur-[80px]" />
+        <Header title="" showBack transparent />
+      </div>
 
-      <div className="px-4 py-4 space-y-4">
+      <div className="px-5 pb-6 -mt-4 space-y-5">
         {/* Host Info */}
-        <Card className="flex items-center gap-3 p-4">
-          <Avatar src={event.host?.avatar_url} size="lg" />
+        <Card variant="glass" className="flex items-center gap-4">
+          <Avatar src={event.host?.avatar_url} size="lg" verified />
           <div className="flex-1">
-            <p className="font-medium text-gray-100">{event.host?.display_name}</p>
-            <p className="text-sm text-gray-400">
-              {t('hostedBy', { name: '' }).replace(': ', '')}
-            </p>
+            <p className="font-semibold text-gray-100">{event.host?.display_name}</p>
+            <p className="text-sm text-emerald-400">{t('hostedBy', { name: '' }).replace(': ', '')}</p>
           </div>
-          {!isHost && (
-            <Button variant="secondary" size="sm">
-              <MessageCircle className="w-4 h-4" />
-            </Button>
-          )}
+          <div className="flex gap-2">
+            <button className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all">
+              <Heart className="w-5 h-5 text-gray-400" />
+            </button>
+            <button className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all">
+              <Share2 className="w-5 h-5 text-gray-400" />
+            </button>
+          </div>
         </Card>
 
         {/* Event Details */}
-        <Card className="space-y-4">
-          <div className="flex items-start justify-between">
-            <h1 className="text-xl font-semibold text-gray-100">{event.title}</h1>
+        <Card variant="elevated" className="space-y-5">
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="text-xl font-bold text-gray-100 leading-tight">{event.title}</h1>
             {spotsLeft > 0 ? (
-              <Chip variant="success">{t('spotsLeft', { count: spotsLeft })}</Chip>
+              <Chip variant="success" size="md">{t('spotsLeft', { count: spotsLeft })}</Chip>
             ) : (
-              <Chip variant="error">{t('full')}</Chip>
+              <Chip variant="error" size="md">{t('full')}</Chip>
             )}
           </div>
 
           {event.description && (
-            <p className="text-sm text-gray-300 leading-relaxed">{event.description}</p>
+            <p className="text-sm text-gray-400 leading-relaxed">{event.description}</p>
           )}
 
-          <div className="space-y-2 text-sm text-gray-400">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4" />
-              <span>{event.event_date}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4" />
-              <span>{event.start_time}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4" />
-              <span>{event.location}{event.venue_name && ` - ${event.venue_name}`}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4" />
-              <span>{event.current_participants} / {event.max_participants}</span>
-            </div>
-            {(event.budget_min || event.budget_max) && (
-              <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4" />
-                <span>
-                  ¥{event.budget_min || '?'} ~ ¥{event.budget_max || '?'}
-                </span>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { icon: Calendar, label: 'Date', value: event.event_date },
+              { icon: Clock, label: 'Time', value: event.start_time },
+              { icon: MapPin, label: 'Location', value: event.location },
+              { icon: Users, label: 'Spots', value: `${event.current_participants}/${event.max_participants}` },
+            ].map((item) => (
+              <div key={item.label} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5">
+                <div className="p-2 rounded-lg bg-emerald-500/10">
+                  <item.icon className="w-4 h-4 text-emerald-400" />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">{item.label}</p>
+                  <p className="text-sm font-medium text-gray-200">{item.value}</p>
+                </div>
               </div>
-            )}
+            ))}
           </div>
+
+          {(event.budget_min || event.budget_max) && (
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5">
+              <div className="p-2 rounded-lg bg-amber-500/10">
+                <Wallet className="w-4 h-4 text-amber-400" />
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Budget</p>
+                <p className="text-sm font-medium text-gray-200">
+                  ¥{event.budget_min || '?'} ~ ¥{event.budget_max || '?'}
+                </p>
+              </div>
+            </div>
+          )}
 
           {event.tags && event.tags.length > 0 && (
             <div className="flex flex-wrap gap-2 pt-2">
               {event.tags.map((tag) => (
-                <Chip key={tag} size="sm">{tag}</Chip>
+                <Chip key={tag} size="md">{tag}</Chip>
               ))}
             </div>
           )}
@@ -241,12 +249,15 @@ export default function EventDetailPage() {
         {/* Join Requests (Host View) */}
         {isHost && event.event_join_requests && event.event_join_requests.length > 0 && (
           <div>
-            <h2 className="text-lg font-semibold text-gray-100 mb-3">
+            <h2 className="text-lg font-semibold text-gray-100 mb-4 flex items-center gap-2">
+              <span className="p-1.5 rounded-lg bg-purple-500/10">
+                <Users className="w-4 h-4 text-purple-400" />
+              </span>
               {t('manageRequests')} ({event.event_join_requests.length})
             </h2>
             <div className="space-y-3">
               {event.event_join_requests.map((request) => (
-                <Card key={request.id} className="p-4">
+                <Card key={request.id} variant="glass">
                   <div className="flex items-center gap-3 mb-3">
                     <Avatar src={request.traveler?.avatar_url} size="md" />
                     <div className="flex-1">
@@ -270,7 +281,9 @@ export default function EventDetailPage() {
                     </Chip>
                   </div>
                   {request.message && (
-                    <p className="text-sm text-gray-400 mb-3">{request.message}</p>
+                    <p className="text-sm text-gray-400 mb-4 p-3 rounded-xl bg-white/[0.02]">
+                      &ldquo;{request.message}&rdquo;
+                    </p>
                   )}
                   {request.status === 'pending' && (
                     <div className="flex gap-2">
@@ -278,6 +291,7 @@ export default function EventDetailPage() {
                         size="sm"
                         onClick={() => handleUpdateRequestStatus(request.id, 'approved')}
                         className="flex-1"
+                        leftIcon={<CheckCircle className="w-4 h-4" />}
                       >
                         {t('approve')}
                       </Button>
@@ -300,22 +314,34 @@ export default function EventDetailPage() {
 
       {/* Action Button */}
       {!isHost && !isLocal && (
-        <div className="fixed bottom-20 left-0 right-0 px-4 pb-4 bg-gradient-to-t from-[#050816] to-transparent pt-8">
-          {userRequest ? (
-            <Button disabled className="w-full" size="lg">
-              {userRequest.status === 'approved' ? t('requestApproved') :
-               userRequest.status === 'rejected' ? t('requestRejected') :
-               t('requestPending')}
-            </Button>
-          ) : spotsLeft > 0 ? (
-            <Button onClick={() => setShowJoinModal(true)} className="w-full" size="lg">
-              {t('joinRequest')}
-            </Button>
-          ) : (
-            <Button disabled className="w-full" size="lg">
-              {t('full')}
-            </Button>
-          )}
+        <div className="fixed bottom-24 left-0 right-0 px-5">
+          <div className="max-w-lg mx-auto">
+            {userRequest ? (
+              <Button 
+                disabled 
+                className="w-full" 
+                size="lg"
+                leftIcon={<CheckCircle className="w-5 h-5" />}
+              >
+                {userRequest.status === 'approved' ? t('requestApproved') :
+                 userRequest.status === 'rejected' ? t('requestRejected') :
+                 t('requestPending')}
+              </Button>
+            ) : spotsLeft > 0 ? (
+              <Button 
+                onClick={() => setShowJoinModal(true)} 
+                className="w-full shadow-2xl shadow-emerald-500/30" 
+                size="lg"
+                variant="gradient"
+              >
+                {t('joinRequest')}
+              </Button>
+            ) : (
+              <Button disabled className="w-full" size="lg">
+                {t('full')}
+              </Button>
+            )}
+          </div>
         </div>
       )}
 
@@ -325,9 +351,12 @@ export default function EventDetailPage() {
         onClose={() => setShowJoinModal(false)}
         title={t('joinRequest')}
       >
-        <div className="space-y-4">
+        <div className="space-y-5">
+          <p className="text-sm text-gray-400">
+            Introduce yourself to the host and let them know why you&apos;d like to join!
+          </p>
           <Textarea
-            placeholder="Introduce yourself briefly..."
+            placeholder="Hi! I'm visiting Japan and would love to join your event..."
             value={joinMessage}
             onChange={(e) => setJoinMessage(e.target.value)}
             rows={4}

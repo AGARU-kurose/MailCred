@@ -1,91 +1,136 @@
 'use client';
 
-import { useMemo, useCallback, useSyncExternalStore } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check } from 'lucide-react';
+import { Globe, Check } from 'lucide-react';
 import { Header } from '@/components/layout';
-import { Card } from '@/components/ui';
+import { Card, Button } from '@/components/ui';
 import type { Locale } from '@/i18n/config';
 
-// External store for language
-function getLocaleFromCookie(): Locale {
-  if (typeof window === 'undefined') return 'ja';
-  const savedLocale = document.cookie
-    .split('; ')
-    .find(row => row.startsWith('app_language='))
-    ?.split('=')[1] as Locale;
-  return savedLocale || 'ja';
+const languages = [
+  { code: 'ja' as Locale, name: '日本語', native: 'Japanese', flag: '🇯🇵' },
+  { code: 'en' as Locale, name: 'English', native: '英語', flag: '🇺🇸' },
+];
+
+function getServerSnapshot() {
+  return 'ja' as Locale;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function subscribeToLocale(_callback: () => void) {
-  // No-op - we don't need to subscribe since language changes cause a page reload
+function subscribeToLocale(
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _callback: () => void
+) {
   return () => {};
 }
 
-function getServerLocale(): Locale {
-  return 'ja';
+function getLocaleSnapshot(): Locale {
+  if (typeof document === 'undefined') return 'ja';
+  const match = document.cookie.match(/app_language=(\w+)/);
+  return (match?.[1] as Locale) || 'ja';
 }
 
 export default function LanguageSettingsPage() {
-  const t = useTranslations('language');
-  const router = useRouter();
+  const t = useTranslations('settings');
   
   const currentLocale = useSyncExternalStore(
     subscribeToLocale,
-    getLocaleFromCookie,
-    getServerLocale
+    getLocaleSnapshot,
+    getServerSnapshot
   );
 
-  const handleSelectLanguage = useCallback((locale: Locale) => {
-    if (locale === currentLocale) return;
-    
-    // Update localStorage
-    const storageData = JSON.stringify({
-      state: {
-        locale,
-        hasSelectedLanguage: true,
-      },
-      version: 0,
-    });
-    localStorage.setItem('language-storage', storageData);
+  const [selectedLocale, setSelectedLocale] = useState<Locale>(currentLocale);
+  const [pendingLocale, setPendingLocale] = useState<Locale | null>(null);
 
-    // Update cookie
-    document.cookie = `app_language=${locale};path=/;max-age=31536000`;
-    
-    // Refresh to apply changes
-    router.refresh();
-    window.location.reload();
-  }, [currentLocale, router]);
+  useEffect(() => {
+    if (pendingLocale && pendingLocale !== currentLocale) {
+      const storageData = JSON.stringify({
+        state: {
+          locale: pendingLocale,
+          hasSelectedLanguage: true,
+        },
+        version: 0,
+      });
+      localStorage.setItem('language-storage', storageData);
+      document.cookie = `app_language=${pendingLocale};path=/;max-age=31536000`;
+      window.location.reload();
+    }
+  }, [pendingLocale, currentLocale]);
 
-  const languages = useMemo(() => [
-    { code: 'ja' as Locale, name: '日本語', flag: '🇯🇵' },
-    { code: 'en' as Locale, name: 'English', flag: '🇺🇸' },
-  ], []);
+  const handleSelectLanguage = useCallback(() => {
+    if (selectedLocale !== currentLocale) {
+      setPendingLocale(selectedLocale);
+    }
+  }, [selectedLocale, currentLocale]);
+
+  const hasChanges = selectedLocale !== currentLocale;
 
   return (
     <div className="min-h-screen bg-[#050816]">
-      <Header title={t('setting')} showBack />
+      <Header title={t('language')} showBack />
 
-      <div className="px-4 py-4">
-        <Card className="divide-y divide-white/5">
+      <div className="px-5 pb-8 space-y-6">
+        {/* Header */}
+        <div className="text-center py-6">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-emerald-600/10 flex items-center justify-center mx-auto mb-4">
+            <Globe className="w-8 h-8 text-emerald-400" />
+          </div>
+          <h2 className="text-xl font-bold text-gray-100">{t('languageSettings')}</h2>
+          <p className="text-sm text-gray-500 mt-1">Choose your preferred language</p>
+        </div>
+
+        {/* Language Options */}
+        <div className="space-y-3">
           {languages.map((lang) => (
-            <button
+            <Card
               key={lang.code}
-              onClick={() => handleSelectLanguage(lang.code)}
-              className="flex items-center gap-4 w-full p-4 hover:bg-white/5 transition-colors first:rounded-t-2xl last:rounded-b-2xl"
+              variant={selectedLocale === lang.code ? 'elevated' : 'glass'}
+              padding="lg"
+              onClick={() => setSelectedLocale(lang.code)}
+              className={`
+                transition-all duration-300
+                ${selectedLocale === lang.code 
+                  ? 'border-emerald-500/40 shadow-lg shadow-emerald-500/10' 
+                  : 'hover:border-white/20'
+                }
+              `}
             >
-              <span className="text-2xl">{lang.flag}</span>
-              <span className="flex-1 text-left text-gray-200 font-medium">
-                {lang.name}
-              </span>
-              {currentLocale === lang.code && (
-                <Check className="w-5 h-5 text-emerald-400" />
-              )}
-            </button>
+              <div className="flex items-center gap-4">
+                <span className="text-4xl">{lang.flag}</span>
+                <div className="flex-1">
+                  <p className={`font-semibold ${selectedLocale === lang.code ? 'text-emerald-400' : 'text-gray-200'}`}>
+                    {lang.name}
+                  </p>
+                  <p className="text-sm text-gray-500">{lang.native}</p>
+                </div>
+                <div className={`
+                  w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all
+                  ${selectedLocale === lang.code 
+                    ? 'border-emerald-500 bg-emerald-500' 
+                    : 'border-gray-600'
+                  }
+                `}>
+                  {selectedLocale === lang.code && (
+                    <Check className="w-3.5 h-3.5 text-white" />
+                  )}
+                </div>
+              </div>
+            </Card>
           ))}
-        </Card>
+        </div>
+
+        {/* Save Button */}
+        {hasChanges && (
+          <div className="pt-4 animate-fadeInUp">
+            <Button
+              onClick={handleSelectLanguage}
+              className="w-full"
+              size="lg"
+              variant="gradient"
+            >
+              {t('save')}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

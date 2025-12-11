@@ -3,9 +3,8 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Send } from 'lucide-react';
-import { Header } from '@/components/layout';
-import { Avatar, Input } from '@/components/ui';
+import { Send, Phone, Video, MoreVertical, Image as ImageIcon, Smile } from 'lucide-react';
+import { Avatar } from '@/components/ui';
 import { createClient } from '@/lib/supabase/client';
 import { useAuthStore } from '@/store';
 import type { Message, Profile } from '@/types/database';
@@ -38,7 +37,6 @@ export default function ChatPage() {
 
       const supabase = createClient();
 
-      // Fetch messages
       const { data: messagesData } = await supabase
         .from('messages')
         .select(`
@@ -52,7 +50,6 @@ export default function ChatPage() {
         setMessages(messagesData as MessageWithSender[]);
       }
 
-      // Fetch other user info from match
       const { data: matchData } = await supabase
         .from('matches')
         .select(`
@@ -68,12 +65,10 @@ export default function ChatPage() {
         const other = matchData.traveler_id === user.id 
           ? matchData.local 
           : matchData.traveler;
-        // Handle both array and object return types from Supabase
         const otherProfile = Array.isArray(other) ? other[0] : other;
         setOtherUser(otherProfile as Pick<Profile, 'display_name' | 'avatar_url'>);
       }
 
-      // Mark messages as read
       await supabase
         .from('messages')
         .update({ is_read: true })
@@ -85,7 +80,6 @@ export default function ChatPage() {
 
     fetchChatData();
 
-    // Subscribe to new messages
     const supabase = createClient();
     const channel = supabase
       .channel(`chat:${chatRoomId}`)
@@ -110,7 +104,6 @@ export default function ChatPage() {
           if (newMsg) {
             setMessages((prev) => [...prev, newMsg as MessageWithSender]);
             
-            // Mark as read if from other user
             if (newMsg.sender_id !== user?.id) {
               await supabase
                 .from('messages')
@@ -162,7 +155,6 @@ export default function ChatPage() {
     return format(new Date(dateStr), 'HH:mm');
   };
 
-  // Group messages by date
   const groupedMessages = messages.reduce((groups, message) => {
     const date = format(new Date(message.created_at), 'yyyy-MM-dd');
     if (!groups[date]) {
@@ -174,43 +166,82 @@ export default function ChatPage() {
 
   return (
     <div className="min-h-screen bg-[#050816] flex flex-col">
-      <Header
-        title={otherUser?.display_name || ''}
-        showBack
-      />
+      {/* Custom Header */}
+      <header className="sticky top-0 z-30 bg-[#050816]/80 backdrop-blur-xl border-b border-white/[0.05]">
+        <div className="flex items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => window.history.back()}
+              className="p-2 -ml-2 rounded-xl hover:bg-white/5 transition-colors"
+            >
+              <svg className="w-5 h-5 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <Avatar src={otherUser?.avatar_url} size="md" online />
+            <div>
+              <p className="font-semibold text-gray-100">{otherUser?.display_name}</p>
+              <p className="text-xs text-emerald-400">{t('online')}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1">
+            <button className="p-2.5 rounded-xl hover:bg-white/5 transition-colors">
+              <Phone className="w-5 h-5 text-gray-400" />
+            </button>
+            <button className="p-2.5 rounded-xl hover:bg-white/5 transition-colors">
+              <Video className="w-5 h-5 text-gray-400" />
+            </button>
+            <button className="p-2.5 rounded-xl hover:bg-white/5 transition-colors">
+              <MoreVertical className="w-5 h-5 text-gray-400" />
+            </button>
+          </div>
+        </div>
+      </header>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+      <div className="flex-1 overflow-y-auto px-4 py-6">
         {Object.entries(groupedMessages).map(([date, dateMessages]) => (
           <div key={date}>
-            <div className="flex justify-center mb-4">
-              <span className="px-3 py-1 rounded-full bg-white/5 text-xs text-gray-400">
+            <div className="flex justify-center mb-6">
+              <span className="px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-gray-400 font-medium">
                 {formatMessageDate(dateMessages[0].created_at)}
               </span>
             </div>
-            <div className="space-y-3">
-              {dateMessages.map((message) => {
+            <div className="space-y-4">
+              {dateMessages.map((message, index) => {
                 const isOwn = message.sender_id === user?.id;
+                const showAvatar = !isOwn && (
+                  index === 0 || 
+                  dateMessages[index - 1]?.sender_id !== message.sender_id
+                );
+                
                 return (
                   <div
                     key={message.id}
-                    className={`flex items-end gap-2 ${isOwn ? 'flex-row-reverse' : ''}`}
+                    className={`flex items-end gap-2 animate-fadeInUp ${isOwn ? 'flex-row-reverse' : ''}`}
                   >
                     {!isOwn && (
-                      <Avatar src={message.sender?.avatar_url} size="sm" />
+                      <div className="w-8">
+                        {showAvatar && <Avatar src={message.sender?.avatar_url} size="sm" />}
+                      </div>
                     )}
-                    <div
-                      className={`max-w-[70%] px-4 py-2 rounded-2xl ${
-                        isOwn
-                          ? 'bg-emerald-500 text-white rounded-br-md'
-                          : 'bg-white/10 text-gray-100 rounded-bl-md'
-                      }`}
-                    >
-                      <p className="text-sm">{message.content}</p>
+                    <div className={`max-w-[75%] ${isOwn ? 'items-end' : 'items-start'}`}>
+                      <div
+                        className={`
+                          px-4 py-3 rounded-2xl
+                          ${isOwn
+                            ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-br-md shadow-lg shadow-emerald-500/20'
+                            : 'bg-white/[0.05] text-gray-100 rounded-bl-md border border-white/10'
+                          }
+                        `}
+                      >
+                        <p className="text-sm leading-relaxed">{message.content}</p>
+                      </div>
+                      <span className={`text-[10px] text-gray-500 mt-1 block ${isOwn ? 'text-right' : 'text-left'}`}>
+                        {formatMessageTime(message.created_at)}
+                        {isOwn && message.is_read && ' ✓✓'}
+                      </span>
                     </div>
-                    <span className="text-xs text-gray-500 mb-1">
-                      {formatMessageTime(message.created_at)}
-                    </span>
                   </div>
                 );
               })}
@@ -221,21 +252,45 @@ export default function ChatPage() {
       </div>
 
       {/* Input */}
-      <div className="sticky bottom-0 bg-[#050816] border-t border-white/10 p-4 pb-safe">
-        <div className="flex items-center gap-2">
-          <Input
-            placeholder={t('typeMessage')}
-            value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-            className="flex-1"
-          />
+      <div className="sticky bottom-0 bg-[#050816]/80 backdrop-blur-xl border-t border-white/[0.05] p-4 pb-safe">
+        <div className="flex items-end gap-3">
+          <button className="p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors">
+            <ImageIcon className="w-5 h-5 text-gray-400" />
+          </button>
+          <div className="flex-1 relative">
+            <input
+              type="text"
+              placeholder={t('typeMessage')}
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
+              className="
+                w-full px-4 py-3 pr-12
+                rounded-2xl bg-white/[0.03] 
+                border border-white/10 
+                text-base text-gray-100 
+                placeholder:text-gray-500
+                focus:outline-none focus:border-emerald-500/50
+                transition-all
+              "
+            />
+            <button className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-400">
+              <Smile className="w-5 h-5" />
+            </button>
+          </div>
           <button
             onClick={handleSend}
             disabled={!newMessage.trim() || isSending}
-            className="p-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="
+              p-3.5 rounded-2xl 
+              bg-gradient-to-r from-emerald-500 to-emerald-600
+              text-white shadow-lg shadow-emerald-500/25
+              hover:from-emerald-400 hover:to-emerald-500
+              disabled:opacity-50 disabled:cursor-not-allowed
+              transition-all active:scale-95
+            "
           >
-            <Send className="w-5 h-5 text-white" />
+            <Send className="w-5 h-5" />
           </button>
         </div>
       </div>

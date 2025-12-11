@@ -1,0 +1,59 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgGradient512" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#22C55E"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="glassGradient512" x1="100" y1="150" x2="400" y2="420" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FCD34D" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#F59E0B" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="foamGradient512" x1="130" y1="130" x2="380" y2="180" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FEF3C7"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="512" height="512" rx="108" fill="url(#bgGradient512)"/>
+  
+  <!-- Subtle pattern -->
+  <circle cx="400" cy="120" r="80" fill="white" fill-opacity="0.05"/>
+  <circle cx="100" cy="400" r="60" fill="white" fill-opacity="0.05"/>
+  
+  <!-- Beer mug body -->
+  <path d="M138 185C138 167.327 152.327 153 170 153H320C337.673 153 352 167.327 352 185V375C352 392.673 337.673 407 320 407H170C152.327 407 138 392.673 138 375V185Z" fill="url(#glassGradient512)" filter="url(#glow)"/>
+  
+  <!-- Foam -->
+  <path d="M138 200C138 175 155 160 175 163H315C335 160 352 175 352 200V210C352 210 342 220 325 215C308 210 295 220 280 215C265 210 255 220 240 215C225 210 215 220 200 215C185 210 175 220 160 215C145 210 138 200 138 200Z" fill="url(#foamGradient512)"/>
+  
+  <!-- Foam bubbles -->
+  <circle cx="185" cy="178" r="12" fill="white" fill-opacity="0.9"/>
+  <circle cx="230" cy="172" r="9" fill="white" fill-opacity="0.85"/>
+  <circle cx="270" cy="178" r="14" fill="white" fill-opacity="0.9"/>
+  <circle cx="310" cy="175" r="10" fill="white" fill-opacity="0.85"/>
+  <circle cx="205" cy="190" r="7" fill="white" fill-opacity="0.7"/>
+  <circle cx="285" cy="188" r="8" fill="white" fill-opacity="0.7"/>
+  
+  <!-- Handle -->
+  <path d="M352 225H390C410 225 425 240 425 260V320C425 340 410 355 390 355H352" stroke="#FCD34D" stroke-width="28" stroke-linecap="round" fill="none"/>
+  
+  <!-- Bubbles in beer -->
+  <circle cx="195" cy="290" r="8" fill="white" fill-opacity="0.3"/>
+  <circle cx="250" cy="335" r="7" fill="white" fill-opacity="0.3"/>
+  <circle cx="295" cy="270" r="6" fill="white" fill-opacity="0.3"/>
+  <circle cx="220" cy="360" r="5" fill="white" fill-opacity="0.3"/>
+  <circle cx="275" cy="380" r="6" fill="white" fill-opacity="0.25"/>
+  <circle cx="180" cy="330" r="5" fill="white" fill-opacity="0.25"/>
+  
+  <!-- Glass highlights -->
+  <path d="M155 200V355" stroke="white" stroke-opacity="0.35" stroke-width="8" stroke-linecap="round"/>
+  <path d="M170 210V345" stroke="white" stroke-opacity="0.2" stroke-width="4" stroke-linecap="round"/>
+</svg>

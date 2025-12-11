@@ -10,8 +10,8 @@ interface MainLayoutProps {
 
 export function MainLayout({ children, showNav = true }: MainLayoutProps) {
   return (
-    <div className="min-h-screen bg-[#050816]">
-      <main className={showNav ? 'pb-20' : ''}>{children}</main>
+    <div className="min-h-screen bg-[#050816] mesh-gradient">
+      <main className={showNav ? 'pb-24' : ''}>{children}</main>
       {showNav && <BottomNav />}
     </div>
   );
